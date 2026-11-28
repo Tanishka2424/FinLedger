@@ -14,6 +14,13 @@ const transactionSchema = new mongoose.Schema({
         required: [ true, "Transaction must be associated with a to account" ],
         index: true
     },
+    // Who created it. Idempotency keys are scoped to this user so keys can't be used to read others' transactions.
+    initiatedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "user",
+        required: [ true, "Transaction must record who initiated it" ],
+        index: true
+    },
     status: {
         type: String,
         enum: {
@@ -25,7 +32,7 @@ const transactionSchema = new mongoose.Schema({
     amount: {
         type: Number,
         required: [ true, "Amount is required for creating a transaction" ],
-        min: [ 0, "Transaction amount cannot be negative" ]
+        min: [ 0.01, "Transaction amount must be positive" ]
     },
     idempotencyKey: {
         type: String,

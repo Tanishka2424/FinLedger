@@ -1,12 +1,13 @@
-require("dotenv").config()
+require("dotenv").config({ quiet: true })
 
 const app = require("./src/app")
 const connectToDB = require("./src/config/db")
 
-connectToDB()
+const PORT = process.env.PORT || 3000
 
-
-
-app.listen(3000,() => {
-    console.log("Server is running on port 3000")
+// Connect first, then listen: no request can arrive before the DB is ready.
+connectToDB().then(() => {
+    app.listen(PORT, () => {
+        console.log(`Server is running on port ${PORT}`)
+    })
 })
