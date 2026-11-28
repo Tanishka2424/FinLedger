@@ -16,6 +16,12 @@ const accountSchema = new mongoose.Schema({
         },
         default: "ACTIVE"
     },
+    // Bumped inside every transfer from this account. Two concurrent transfers both write this
+    // field, so MongoDB raises a write conflict on one of them and it is retried -> per-account serialization.
+    lockVersion: {
+        type: Number,
+        default: 0
+    },
     currency: {
         type: String,
         required: [ true, "Currency is required for creating an account" ],
@@ -27,9 +33,9 @@ const accountSchema = new mongoose.Schema({
 
 accountSchema.index({ user: 1, status: 1 })
 
-accountSchema.methods.getBalance = async function () {
+accountSchema.methods.getBalance = async function (session = null) {
 
-    const balanceData = await ledgerModel.aggregate([
+    const pipeline = ledgerModel.aggregate([
         { $match: { account: this._id } },
         {
             $group: {
@@ -62,11 +68,15 @@ accountSchema.methods.getBalance = async function () {
         }
     ])
 
+    if (session) pipeline.session(session)
+    const balanceData = await pipeline
+
     if (balanceData.length === 0) {
         return 0
     }
 
-    return balanceData[ 0 ].balance
+    // Round to paise: amounts are stored as 2-decimal Numbers, so sums can carry float noise.
+    return Math.round(balanceData[ 0 ].balance * 100) / 100
 
 }
 

@@ -6,11 +6,15 @@ const transactionRoutes = Router();
 
 /**
  * - POST /api/transactions/
- * - Create a new transaction
+ * - Transfer between accounts (sender must be owned by the caller)
  */
-
 transactionRoutes.post("/", authMiddleware.authMiddleware, transactionController.createTransaction)
 
+/**
+ * - GET /api/transactions/
+ * - Paginated history of the caller's transactions
+ */
+transactionRoutes.get("/", authMiddleware.authMiddleware, transactionController.getTransactionHistory)
 
 /**
  * - POST /api/transactions/system/initial-funds
