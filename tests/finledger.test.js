@@ -100,6 +100,28 @@ describe("concurrency", () => {
     })
 })
 
+describe("email must not block responses", () => {
+    test("a transfer replies quickly even if the email service hangs forever", async () => {
+        const { a, b } = await setup(100)
+        const emailService = require("../src/services/email.service")
+        emailService.sendTransactionEmail.mockImplementationOnce(() => new Promise(() => {})) // never resolves
+        const started = Date.now()
+        const res = await h.transfer(a.token, { fromAccount: a.account._id, toAccount: b.account._id, amount: 10, idempotencyKey: randomUUID() })
+        expect(res.status).toBe(201)
+        expect(Date.now() - started).toBeLessThan(5000)
+    })
+
+    test("a transfer still succeeds if the email service throws", async () => {
+        const { a, b } = await setup(100)
+        const emailService = require("../src/services/email.service")
+        emailService.sendTransactionEmail.mockImplementationOnce(() => Promise.reject(new Error("smtp blocked")))
+        const spy = jest.spyOn(console, "error").mockImplementation(() => {})
+        const res = await h.transfer(a.token, { fromAccount: a.account._id, toAccount: b.account._id, amount: 10, idempotencyKey: randomUUID() })
+        spy.mockRestore()
+        expect(res.status).toBe(201)
+    })
+})
+
 describe("idempotency", () => {
     test("retrying with the same key does not move money twice", async () => {
         const { a, b } = await setup(100)

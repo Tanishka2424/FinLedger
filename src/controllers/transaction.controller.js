@@ -136,12 +136,11 @@ async function createTransaction(req, res) {
         await session.endSession()
     }
 
-    // Best effort: the money has already moved, so an email problem must not fail the request.
-    try {
-        await emailService.sendTransactionEmail(req.user.email, req.user.name, amount, toAccount)
-    } catch (error) {
-        console.error("Transaction email failed:", error.message)
-    }
+    // Fire-and-forget: the money has already moved, so email must neither fail NOR delay the response.
+    // (On hosts that block SMTP, e.g. Render's free tier, waiting here stalled responses for ~2 minutes.)
+    Promise.resolve()
+        .then(() => emailService.sendTransactionEmail(req.user.email, req.user.name, amount, toAccount))
+        .catch((error) => console.error("Transaction email failed:", error.message))
 
     return res.status(201).json({
         message: "Transaction completed successfully",

@@ -2,6 +2,10 @@ const nodemailer = require('nodemailer');
 
 const transporter = nodemailer.createTransport({
     service: 'gmail',
+    // Fail fast if the host blocks SMTP (default is ~2 minutes per attempt)
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
     auth: {
         type: 'OAuth2',
         user: process.env.EMAIL_USER,
