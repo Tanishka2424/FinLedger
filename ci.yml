@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      # Skip mongodb-memory-server's binary download; CI uses a real MongoDB container instead
+      MONGOMS_DISABLE_POSTINSTALL: "1"
+      # Tests wipe this database, and the test setup refuses any name without "test" in it
+      TEST_MONGO_URI: mongodb://localhost:27017/finledger_test?replicaSet=rs0&directConnection=true
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Start MongoDB as a single-node replica set (transactions need one)
+        run: |
+          docker run -d --name mongo -p 27017:27017 mongo:7 --replSet rs0 --bind_ip_all
+          until docker exec mongo mongosh --quiet --eval "db.adminCommand('ping').ok" | grep -q 1; do sleep 1; done
+          docker exec mongo mongosh --quiet --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]})"
+          until docker exec mongo mongosh --quiet --eval "rs.status().myState === 1" | grep -q true; do sleep 1; done
+
+      - run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Audit production dependencies (informational)
+        run: npm audit --omit=dev
+        continue-on-error: true

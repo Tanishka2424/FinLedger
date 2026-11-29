@@ -1,5 +1,7 @@
 # FinLedger
 
+[![CI](https://github.com/Tanishka2424/FinLedger/actions/workflows/ci.yml/badge.svg)](https://github.com/Tanishka2424/FinLedger/actions/workflows/ci.yml)
+
 A ledger-based banking backend (Node.js, Express, MongoDB) focused on **money-movement correctness**: atomic transfers, idempotent retries, concurrency safety and secure auth.
 
 Live: `https://finledger-1.onrender.com` (free tier - the first request after idle can take ~30-60 s to wake; `GET /health` is a cheap probe).
@@ -41,6 +43,15 @@ Live: `https://finledger-1.onrender.com` (free tier - the first request after id
 | GET | `/api/transactions?page&limit&account` | user | my transaction history |
 | POST | `/api/transactions/system/initial-funds` | system user | `{ toAccount, amount, idempotencyKey }` |
 | GET | `/health` | - | liveness + DB state |
+## Screenshots
+
+| Health check | Transfer (201) |
+|---|---|
+| ![Health](docs/health.png) | ![Transfer](docs/transfer-201.png) |
+
+| Ownership check (404) | Tests |
+|---|---|
+| ![Security](docs/security-404.png) | ![Tests](docs/tests-passing.png) |
 
 ## Run locally
 
@@ -55,10 +66,11 @@ npm test               # Jest + supertest; spins up an in-memory replica set
 
 ## Tests
 
-26 integration tests cover: ownership/authorization, atomic transfers + ledger entries, insufficient balance, invalid amounts, self-transfer, frozen accounts, **parallel transfers cannot overdraw**, idempotent retries (sequential and simultaneous), idempotency-key scoping, auth hygiene (no password logging, NoSQL-injection inputs, httpOnly cookie, logout revocation) and history isolation.
+28 integration tests (run automatically on every push by GitHub Actions) cover: ownership/authorization, atomic transfers + ledger entries, insufficient balance, invalid amounts, self-transfer, frozen accounts, **parallel transfers cannot overdraw**, idempotent retries (sequential and simultaneous), idempotency-key scoping, email failures never blocking or failing a transfer, auth hygiene (no password logging, NoSQL-injection inputs, httpOnly cookie, logout revocation) and history isolation.
 
 ## Known limitations / roadmap
 
+- **Email notifications:** sent in the background and never block a transfer. Render's free tier blocks outbound SMTP (ports 465/587), so on the live deployment they do not go out; they work locally. Production fix: an HTTPS email API (Gmail API / Resend) or a paid instance.
 - Amounts are stored as 2-decimal `Number`s and rounded when summed. Production systems should store integer minor units (paise) or `Decimal128`.
 - Access tokens last 3 days; refresh-token rotation with short-lived access tokens is planned.
 - No deposit/withdraw or reversal flows yet (money enters via the system user only).
