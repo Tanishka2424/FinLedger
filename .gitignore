@@ -1,4 +1,5 @@
 node_modules/
 .env
 dist/
-build/INTERVIEW.md
+build/
+INTERVIEW.md
