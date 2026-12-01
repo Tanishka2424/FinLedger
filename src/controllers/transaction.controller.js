@@ -102,7 +102,7 @@ async function createTransaction(req, res) {
             const sender = await accountModel.findOneAndUpdate(
                 { _id: fromAccount, user: req.user._id, status: "ACTIVE" },
                 { $inc: { lockVersion: 1 } },
-                { session, new: true }
+                { session, returnDocument: "after"}
             )
             if (!sender) throw new AppError(400, "Source account must be ACTIVE")
 
